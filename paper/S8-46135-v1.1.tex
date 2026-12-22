@@ -1,0 +1,590 @@
+\documentclass[11pt,a4paper]{article}
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs,enumitem,tikz,fancyhdr}
+\usepackage[margin=26mm,top=28mm,bottom=27mm,headheight=15pt]{geometry}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{18334C}
+\definecolor{pine}{HTML}{006D65}
+\definecolor{mist}{HTML}{E7F3F0}
+\usepackage[colorlinks=true,urlcolor=pine,citecolor=pine,linkcolor=pine,pdfauthor={Osman Kaan Cesur},pdfsubject={Compiler-assisted Lean proof. CC BY 4.0},pdftitle={A lower bound of 46135 for superpermutations on eight symbols}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink} Superpermutations on eight symbols}
+\fancyhead[R]{\small\color{pine} Preprint v1.1 \quad CC BY 4.0}
+\fancyfoot[L]{\footnotesize 22 December 2026 \quad$\cdot$\quad Compiler-assisted Lean proof}
+\fancyfoot[R]{\thepage}
+\setlist{noitemsep,topsep=4pt,leftmargin=*}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{claim}[thm]{Computational claim}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\F}{\mathcal F}
+\newcommand{\M}{\mathcal M}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\subhead}[1]{\par\medskip\noindent\textbf{\color{ink}#1}\quad}
+\newcommand{\spacer}{\par\vspace{5pt}}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\linespread{1.055}
+\renewcommand{\arraystretch}{1.11}
+\newcommand{\head}[2]{\clearpage\pdfbookmark[1]{#2}{section.\thepage}\noindent{\small\color{pine}\bfseries #1}\par\vspace{3pt}
+{\Large\bfseries\color{ink}#2\par}\vspace{10pt}}
+\newcommand{\eqn}[1]{\begin{equation*}#1\end{equation*}}
+\newcommand{\note}[1]{\par\medskip\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small\color{ink}\vspace{4pt}#1\vspace{4pt}}}\par}
+\begin{document}
+\pdfbookmark[1]{The bound}{bound}
+\thispagestyle{fancy}
+\noindent{\color{pine}\small\bfseries COMBINATORICS \quad / \quad COMPUTER-ASSISTED PROOF\par}
+\vspace{10pt}
+\noindent{\color{ink}\LARGE\bfseries A lower bound of 46,135 for\\[3pt] superpermutations on eight symbols\par}
+\vspace{9pt}
+\noindent{\small \textbf{Osman Kaan Cesur} \quad Independent Researcher \hfill Preprint v1.1, 22 December 2026\par}
+\bigskip
+
+\noindent\textbf{Abstract.}
+A word containing all \(40\,320\) permutations of eight symbols as contiguous
+factors has length at least \(46\,135\). We prove this by applying
+Halfar's standard configuration theorem to a hypothetical shorter word.
+A counting argument forces an interval with high score. After marking
+that interval, we remove its circular orders and choose new coefficients
+for scoring the remaining intervals. A violation in a gap forces another
+mark. The resulting certificate has \(27\,745\) roots and \(29\,210\) nodes,
+with at most three marks on a path. Lean 4.35 checks the deduction from
+two finite tests. Their proofs use 96 calls to \file{native_decide}, so
+the result depends on correct compiled evaluation. We give the tests,
+their connection to the combinatorial argument and a reproducible source package.
+
+\smallskip
+\noindent{\small\textbf{MSC 2020}\quad 68R15, 05A05, 05C45 \qquad
+\textbf{Keywords}\quad superpermutations, exhaustive search, Lean}
+
+\section*{The bound}
+Let \(S(n)\) be the minimum length of a word over \(n\) symbols
+in which every permutation occurs as a contiguous factor.
+The set of candidate lengths is nonempty by concatenation.
+
+\begin{thm}\label{main}
+Every superpermutation on eight symbols has length at least \(46\,135\).
+\end{thm}
+Repeated occurrences and windows with repeated letters are allowed.
+On 22 December 2026 the Superpermutation Almanac listed Halfar's
+lower bound of \(46\,134\) and Tholsh's word W-0078 of length
+\(46\,173\) \cite{almanac}. Theorem~\ref{main} leaves a gap of 38.
+It gives no construction at the lower endpoint.
+
+\subhead{Why a second interval matters.}
+The score condition alone leaves thousands of possibilities for the
+first interval. Each possibility, however, fixes particular circular
+orders. Other intervals have to avoid all of them. This permits a new
+score bound on the remaining gaps and, often, much smaller bounds at
+the two ends of the first interval. Repeating the argument on a
+violating gap proves the theorem without fixing the order of the
+marks among the chains.
+\note{\textbf{Verification scope.} This AI-assisted preprint describes the
+multiplier-70 proof. Local checks include a clean build, native re-evaluation
+and two export checkers. The 96 evaluations remain outside the kernel.
+Section 7 gives the trust assumptions and authorship disclosure.}
+
+\head{1 \quad STRUCTURAL INPUT}{From words to disjoint circular orders}
+Use the alphabet \(\{0,\ldots,7\}\). For permutations \(x,y\), define
+\(w(x,y)\) as the least positive shift \(d\le8\) for which the last
+\(8-d\) letters of \(x\) agree with the first \(8-d\) of \(y\).
+Let \(\sigma\) rotate all eight positions one place to the left.
+A circular order is a \(\sigma\)-orbit. A block of entry \(x\)
+traverses its orbit and exits at \(\sigma^{-1}x\). Write
+\[
+ \tau(x_1\cdots x_7 x_8)=x_2\cdots x_7x_1x_8 .
+\]
+A row of length \(\ell\) has successive block entries \(x,\tau x,\ldots,
+\tau^{\ell-1}x\). Its exit is the exit of the last block. A seam between
+successive rows has weight \(w\) from the earlier exit to the later entry.
+The seven entries in a full row have distinct circular orders. Indeed,
+rotating a circular order to put the fixed symbol \(x_8\) last uniquely
+determines its linear representative.
+
+
+\subhead{Halfar's Theorem N.}
+We use the following specialization of
+\file{exists_stdConfig_of_covers} and \file{NConfig.Valid}
+in \cite{halfar}, whose Lean dependencies include the libraries
+of Hunter and Raudvere \cite{hunter}, Liu \cite{liu} and the word
+predicate of Pantone \cite{pantone}. Put
+\[
+ B=8!+7!+6!+5=46\,085
+\]
+as in the classical lower bound \cite{hpv}. For any covering word
+\(W\), there is a family of nonempty lines of rows with one main line
+and possibly attached lines called branches. Its properties are as follows.
+\begin{itemize}
+\item Each of the \(7!=5\,040\) circular orders occurs exactly once
+as a block. Row lengths lie between one and seven, since \(\tau^7\)
+is the identity. Internal seams have weight at least three.
+\item A branch has a slot \(v\) in a block of its parent line.
+Parent links lead to the main line. The slot is not the exit of that
+block. If the branch starts at \(x\) and exits at \(y\), both
+\(w_1=w(v,x)\) and \(w_0=w(y,\sigma v)\) are at least two.
+\item With \(R\) rows in total and excess \(P\), the cost satisfies
+\[
+ P=\sum_{\text{seams}}(w-3)+\sum_{\text{branches}}(w_0+w_1-4),
+ \qquad B+R+P\le 6!+|W|.
+\]
+\end{itemize}
+The theorem is existential. The configuration can come from a
+minimum-weight Hamiltonian path. There is no requirement that its
+lines appear literally in \(W\). We do not assume Halfar's numerical
+lower bound for eight symbols.
+\begin{lem}\label{trim}
+Suppose \(w_0=w_1=2\). The union of the first and last rows of that
+branch contains at most six blocks, counting a single row only once.
+\end{lem}
+\begin{proof}
+For a transition of weight two following a block, the two completions
+of the six-letter overlap are a rotation of its entry and its \(\tau\)
+successor. Only the latter changes circular order. With \(g=\sigma v\),
+the branch starts at \(\tau g\) and its last block entry is
+\(\tau^{-1}g\), since the slot is in the parent line's block.
+Both end rows run along the same seven-cycle. Neither can use \(g\).
+If there are two rows, their used positions are disjoint by distinctness
+of circular orders. This leaves at most six positions in total.
+\end{proof}
+
+\head{2 \quad COUNTING}{A score that forces a marked interval}
+Assume a covering word of length at most \(46\,134\). By the cost bound in Section 1,
+\(R+P\le720+49=769\). Call \(7-\ell\) the number of holes of a row.
+Initially \(H=7R-5\,040\) holes are present. Remove the end rows in
+Lemma~\ref{trim} from each branch with two weight-two attachments.
+Write \(u\) and \(f\) for the numbers of such branches with one and
+with at least two rows. Cut the remaining components at all seams of
+weight greater than three. Discard empty pieces.
+
+\begin{lem}\label{budget}
+The remaining family \(\F\) consists of \(q\ge1\) chains with
+weight-three seams, globally disjoint circular orders, \(r\) rows
+and \(h\) holes, satisfying
+\[
+ Z=r-h-6q\ge420,\qquad Y=h+7q\le350,\qquad h\le343.
+\]
+\end{lem}
+\begin{proof}
+Each one-row removal takes at least one hole. Each two-row removal
+takes at least eight. Thus \(r=R-u-2f\), \(h\le H-u-8f\). Each
+branch with a heavier attachment and each cut at a heavy seam
+consumes a distinct unit of \(P\).
+Each trimmed branch contributes at most one component before cutting,
+so \(q\le1+P+f\). Consequently
+\begin{align*}
+ Z&\ge R-H+6f-6(1+P+f)=5\,040-6(R+P+1)\ge420,\\
+ Y&\le 7(R+P+1)-5\,040-u-f\le350.
+\end{align*}
+An empty family would give \(Z=0\). Now \(h\le350-7\).
+\end{proof}
+
+For integer coefficients \(0<a<b\) with \(5b\le11a\), give an interval
+\(I\) score \(p(I)=a r(I)-b h(I)\). Put \(C=7b-a\) and \(X=70(11a-5b)\).
+For every such pair,
+\begin{equation}\label{price}
+ \sum_{T\in\F}\bigl(p(T)-C\bigr)=aZ-(b-a)Y
+ \ge420a-350(b-a)=X .
+\end{equation}
+Here \(C\) is charged once per chain. The inequality uses \(b>a\),
+so the upper bound on \(Y\) has the correct sign.
+For \((a,b)=(5,11)\) we have \(C=72\) and \(X=0\).
+Since at least one chain remains, one chain has score at least 72.
+Choose an inclusion-minimal interval with this property.
+\subhead{First-hit criterion.}
+For a positive threshold \(T\), let \(z\) denote the total score.
+Minimality is equivalent to \(z\ge T\) and, for every nonempty proper
+prefix of score \(s\),
+\[
+                 0<s<T,\qquad z-s<T .
+\]
+Necessity follows by testing the prefix and its complementary suffix.
+Every strictly interior interval is the difference of two proper prefix
+sums and has score below \(T\). This proves sufficiency. For the chosen interval both ends
+must have positive score, so both are full. A root has score at most
+76 by deleting its first row. Its length is at most
+\(\lfloor(76+11\cdot343)/5\rfloor=769\).
+
+
+
+\subhead{Normalization.}
+Call this interval a \emph{root} after relabelling the entire family
+so that its first entry becomes \(01234567\). This bijection preserves
+rotation classes, seam weights and row lengths. A certificate for
+the normalized family transfers back by the inverse relabelling.
+The equality case at 72 must be included. For example,
+a search restricted to scores strictly greater than 72 would not
+follow from the averaging argument.
+
+\head{3 \quad EXCLUSION}{Repricing the gaps between marks}
+A node records \(t\ge1\) nonempty, disjoint marked intervals
+\(\M=(M_1,\ldots,M_t)\) and selects fresh coefficients \(a,b\) as
+in~\eqref{price}. Marks can occur in any order and several can lie in one
+chain. Put \(P_0=\sum_j p(M_j)\) at the current coefficients.
+The gaps are the pieces left between and outside marks, and all
+unmarked chains. Empty gaps are permitted. Every gap and every factor
+of a gap avoids the marked circular orders, and uses at most
+\(343-\sum_j h(M_j)\) holes.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\foreach \a/\b/\n in {0/2/0,4.1/7/1,9.1/11.4/2}{
+  \fill[ink!7] (\a,0) rectangle (\b,.7);
+  \node at ({(\a+\b)/2},.35) {$g_{\n}$};}
+\foreach \a/\b/\n in {2/4.1/1,7/9.1/2}{
+  \fill[pine] (\a,0) rectangle (\b,.7);
+  \node[white] at ({(\a+\b)/2},.35) {$M_{\n}$};}
+\foreach \a/\b/\n in {2/.7/L_1,4.1/5.5/R_1,7/5.6/L_2,9.1/10.5/R_2}{
+  \draw[->,ink] (\a,-.12)--(\b,-.12) node[midway,below] {$\n$};}
+\end{tikzpicture}\\[4pt]
+\parbox{.87\linewidth}{\small\textbf{Figure 1.} A possible placement on one chain.
+The middle gap can be charged to either adjoining endpoint. The proof
+uses only one charge for this gap. The arrows indicate the two
+outward readings. }
+\end{center}
+
+
+\subhead{One search threshold per node.}
+Choose \(0\le G\le C\). The certificate lists children for every
+legal first hit of \(G+1\) avoiding the marked circular orders.
+A child adds the entire exceptional interval to the marks.
+The price \(a,b\) can change at each child, so the scores of
+\emph{all} marks are recomputed. In the supplied forest, any node
+with children has \(G=C\). A leaf with \(G<C\) certifies
+the stronger bound directly.
+
+If some gap factor has score above \(G\), it contains a minimal
+one and the actual placement realizes a child. Otherwise every gap
+factor has score at most \(G\). Additional candidates are harmless if their children also close.
+
+\subhead{Bounding one side.}
+Assign an allowance \(0\le U\le G\) to a side of a mark.
+If \(U=G\) the gap bound suffices. Otherwise read rows outwards
+with starting credit \(G-U\). On the left, use incoming seams and
+read rows in reverse order. Add each row score to the credit.
+Stop at nonpositive credit and reject a credit above \(G\).
+A negative first score need not end this search.
+
+Indeed, suppose the adjoining gap in reading order has score
+\(s>U\). After any prefix, its remaining suffix is a factor with
+score at most \(G\). The credit is therefore at least
+\(G-U+s-G=s-U>0\) throughout. The final credit exceeds \(G\),
+contradicting a successful test. This proves the allowance for
+every possible placement of that mark.
+
+\subhead{Why the coefficient can change.}
+The lower estimate \eqref{price} holds for the whole family for
+every admissible pair. After adding a mark we can apply it again to
+the same family. A child inherits occupied orders and actual rows,
+then computes a fresh score for each mark. No inequality adds scores computed
+at different prices.
+
+\head{4 \quad CERTIFICATE}{Why the exclusion tree closes}
+\begin{prop}\label{exclude}
+Suppose every node of a finite tree passes the gap and side tests
+of Section 3. At a node with marks \(M_j\), let
+\(P_0=\sum_j p(M_j)\) and let \(L_j,R_j\) be the two allowances.
+If every node satisfies
+\begin{equation}\label{fine}
+ P_0+\sum_j(L_j+R_j)<X+C ,
+\end{equation}
+then no family from Lemma~\ref{budget} realizes the root.
+\end{prop}
+\begin{proof}
+Induct from the leaves. A gap factor above \(G\) realizes a child,
+which is impossible by induction. Every unmarked chain therefore
+contributes at most \(G-C\le0\) to \eqref{price}. On each marked chain
+charge each gap to a single adjacent endpoint. A middle gap has two
+choices, but use only one. No endpoint is used twice. Since allowances
+are nonnegative and at least one chain is marked, the total net score
+is at most \(P_0+\sum_j(L_j+R_j)-C<X\), contradicting \eqref{price}.
+This applies to every order and distribution of the marks among chains.
+\end{proof}
+
+\subhead{A branch of the actual certificate.}
+The numbers below are the indices in \file{Arms000.lean}.
+The row and hole totals include all marks on the path.
+The slack is \(X+C-P_0-\sum_j(L_j+R_j)\).
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+Node & Rows & Holes & \(a\) & \(b\) & \(G\) & \(P_0\) & Fees & Slack\\
+\midrule
+1 &107&42&100&217&1,350&1,586&730&153\\
+27 &120&48&10,000&21,999&143,993&144,048&0&295\\
+28 &304&125&100&209&1,092&4,275&797&141\\
+\bottomrule
+\end{tabular}
+\end{center}
+Node 27 is a root with 51 children. Its initial score is
+\(5(120)-11(48)=72\), exactly the threshold. Child 28 adds
+184 rows and 77 holes. At its parent's price, this new mark scores
+\(10\,000(184)-21\,999(77)=146\,077\), exceeding \(143\,993\).
+At the child's price \(X=3\,850\) and \(C=1\,363\).
+The new mark receives \((356,147)\) and the old one \((147,147)\).
+Thus \(4\,275+797=5\,072<5\,213\).
+This computation verifies the arithmetic at one child. Its side and
+gap tests are also needed, as are the other 50 children.
+
+\subhead{From local certificates to the theorem.}
+It remains to show that the root list covers every normalized first
+hit of 72 and that every node passes the stated tests. These are the
+finite obligations detailed in Sections 5 and 6. Given them, the root
+forced by Section 2 contradicts Proposition~\ref{exclude}. This
+excludes every length at most \(46\,134\), proving Theorem~\ref{main}.
+
+\head{5 \quad FINITE SEARCH}{Coverage of roots and gaps}
+\subhead{Search space.}
+For a row with exit \(e_1\cdots e_8\), a seam of weight three
+requires the next entry to start with \(e_4\cdots e_8\) and end
+with a permutation of \(e_1e_2e_3\). The unchanged order repeats
+a circular order. The five other completions, each with up to seven
+widths, cover all admissible continuations. Reject a row as soon
+as one of its blocks reuses a circular order. To compare orders
+independently, rotate each block entry until the least symbol is first.
+
+\subhead{First-hit search.}
+Keep the current score \(z\), the least positive prefix score \(m\)
+so far, the last row and the occupied orders. The path itself is
+needed to test membership of outputs. For a threshold \(T\), set
+\(D=T-1\). With a new row of loss \(d=7-\ell\), form
+\(v=z+a-bd\). Discard \(v\le0\). For \(0<v\le D\), continue
+with minimum \(\min(m,v)\). For \(v>D\), stop the path.
+It is a first hit precisely when \(v\le D+m\), by the prefix
+criterion. Each first hit must finish an allowed path. The verifier
+retains only the suffixes of output lists whose rows agree with
+the current prefix. A required hit without an empty residual suffix
+causes failure. There is no probabilistic equality test.
+
+\subhead{Roots.}
+Start with the normalized full row and score 5. A sequence of
+39 verified layer transitions reaches \(2\,259\) states at depth
+40, with intermediate scores at most 71. A discarded width must
+have a witness of a repeated circular order or fail the score test.
+Short tree certificates discharge \(1\,584\) of these states,
+leaving 675. The layer and pruning proofs give coverage even if a
+frontier contains extra states. The remaining depth allowance is
+\(769-40=729\). The search uses a table of continuations with
+checked score requirements and suffix transitions. The proof of
+\file{Replay8.Guide.Data.checked} validates the table independently of the
+96 evaluations. The allowed outputs are the forest's roots.
+
+\subhead{Gaps.}
+Start at every full row avoiding the marks. A shorter first row
+has score at most \(a-b<0\). Each extension uses at least one
+new order, so \(5\,040\) rows suffice, including the first.
+The threshold is \(G+1\), and allowed outputs are the immediate
+children. The search may use a larger domain than the actual gaps.
+The direction needed for soundness is that every legal minimal
+violation is covered. There is no assumption that any listed
+child extends to a covering word.
+
+\subhead{Endpoints.}
+The files \file{Arms000} through \file{Arms216} give proofs
+for both outward readings, including the case \(U=G\).
+Each checked piece reduces the safety of a list of pending states
+to that of the next list. The empty final list discharges the
+obligation. These proofs use ordinary kernel reduction. A side
+with \(U=G\) needs no separate traversal.
+
+\subhead{Role of the packed implementation.}
+The search board has one byte for each circular order. A proposed row
+tests at most seven positions. Recursive calls mark those positions
+and clear them on return. A board of size zero signals failure and
+stays empty under those writes. The correctness proof connects this
+representation to the list traversal. A digest of a path is never
+used as a substitute for its entries.
+
+\head{6 \quad LEAN PROOF}{How the finite tests imply the theorem}
+\subhead{The structural implication.}
+The theorem \file{CoverToChains.Concrete.Replay.bound} in
+\file{EngineBound.lean} has two premises. They assert that
+\file{rootPart} on the residual states and \file{forestPart}
+on the full forest both return true. The output quantifies over
+every word on \(\mathrm{Fin}\,8\). In the recorded build the implication
+depends only on \file{propext}, \file{Classical.choice} and \file{Quot.sound}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.34\linewidth}p{.60\linewidth}@{}}
+\toprule
+Main source modules & Logical role\\
+\midrule
+\file{CoverToChains}, \file{Chains} & Apply Theorem N and extract disjoint chains.\\
+\file{Accounting}, \file{Certificate} & Force the root and exclude a placement by induction.\\
+\file{RootLaw}, \file{GapLaw} & Derive mathematical coverage from numerical traversal,
+including the finite depth bounds.\\
+\file{GapOnly}, \file{Scoped} & Combine gap coverage, prices and endpoint proofs.
+Transport the result through inverse relabelling.\\
+\file{LightReduction}, \file{Engine} & Apply the multiplier-70 inequality and close the
+conditional word bound.\\
+\file{NativeBound}, \file{AlmanacLink} & Supply both tests and convert the word predicate.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subhead{Projection and transfer.}
+A sheet stores the entry of each row. The compressed specification
+stores the initial entry and instructions for constructing successive
+ones. Alignment checks both list lengths, the initial entry and
+every transition recursively. Induction gives equality of all row
+tags actually read. In \file{EntryProjection}, \file{root_eq}
+and \file{forest_eq} use alignment to equate the original tests to
+ones that regenerate the tags. In \file{ProjectionLink}, \file{word_codes}
+identifies the two permutation lists. Projection alone supplies no
+proof of alignment.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Test & Native calls & Transfers & Input covered\\
+\midrule
+Projected roots &52&52&675 states in list order\\
+Projected gaps &17&17&Groups 88 through 216\\
+Direct gaps &27&0&Groups 0 through 87\\
+\midrule
+Total &96&69&All 217 forest groups\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each \file{JRoot} uses the global alignment. Each \file{JGap}
+uses the matching local alignments. The 27 \file{NGap} proofs
+evaluate the original test directly. Concatenation and the proved
+job-list equality give the two premises. The 69 transfers contribute
+no further native calls. Finally, the Almanac wrapper states
+\file{Almanac.LowerBoundAt 8 46135}. Its linking proof exchanges
+the order of two hypotheses and reverses an equality witnessing
+a contiguous factor.
+
+\head{7 \quad VERIFICATION RECORD}{What was checked and how to reproduce it}
+The project pins Lean 4.35.0 and the following Mathlib revision.\par\noindent
+\href{https://github.com/leanprover-community/mathlib4/tree/56a005855ea17e0b0958f73ec801ae140b0a1679}{\file{56a005855ea17e0b0958f73ec801ae140b0a1679}}.
+The earlier Lean 4.31 development used the same mixed evaluation
+route. Its 96 native axiom names agree after namespace
+qualification. The earlier written proof used the weaker target
+\(65(11a-5b)\). The present proof uses \(70(11a-5b)\)
+and different endpoint allowances. The old fee fields still occur
+in the data and pass a separate arithmetic test. The endpoint
+proofs here use \file{budget} in \file{Offers} and \file{covered} in \file{AllArms}.
+
+\subhead{Static cross-check.}
+A separate Python decoder read all \(6\,049\,376\) rows stored
+in the marks. It checked seams, non-reuse of circular orders along
+each ancestor path, first-hit inequalities, entries and the new
+budgets. There are \(27\,745\), \(1\,461\) and 4 nodes at depths
+one, two and three. Of the \(29\,210\) nodes, 123 have children.
+The \(61\,358\) side allowances give minimum strict slack 1.
+These checks of the supplied data cannot establish exhaustiveness.
+
+\subhead{Reproduction.}
+Extract the verification archive. Run \file{python3 check.py} and
+\file{python3 geometry.py} with Python 3.11 or later. Extract
+\file{Almanac-46135.zip} in a clean directory. With the pinned
+toolchain and dependencies available, run \file{lake build AlmanacSolution}.
+This recomputes the native tests. The archive guide gives the axiom
+command, replay procedure and artifact hashes.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{\hspace{6mm}}lr@{}}
+\toprule
+Local stage & Seconds & Local stage & Seconds\\
+\midrule
+Source build &3,740.742&Native replay, 8 workers&3,268.929\\
+Axiom inspection &9.141&NanoDa&2,948.686\\
+Export &1,434.372&Leanchecker&4,321.839\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two checkers ran concurrently on the same \(528\,290\,846\)-byte
+export and returned zero. Lean's axiom list was checked separately.
+Re-evaluating compiled Booleans relies on the same compiler. The eight workers together spent
+\(15\,442.962\) seconds inside the individual evaluations.
+Parallelism matters for the wall time. Neither
+checker kernel proves those 96 equalities. Timings describe the
+recorded local run before distribution notices were added. The
+Almanac conducts its own checking and review.
+
+\subhead{AI assistance and responsibility.}
+Osman Kaan Cesur set the research goal, scope and release decisions.
+OpenAI tools, including Codex, assisted throughout the mathematics,
+search design, implementation, execution, audit, literature review,
+figure, tables and writing of all sections. The checks belong to one
+AI-assisted project. Independent human replication and peer review
+are not claimed. The verification archive records the provenance.
+
+\head{8 \quad SOURCES}{Related work and attribution}
+Halfar's numerical result and his structural theorem play different
+roles. The former sets the comparison point in the Almanac. The latter
+supplies the reduction used here. We claim the specific combination
+of repricing, removal of occupied orders and directional allowances,
+together with the finite exclusion certificate.
+
+The value \(46\,135\) itself appeared earlier. The approximation
+reported by HotoRas \cite{haruhi}, attributed there to Developer Tomi,
+gives \(8!\cdot8/7+F_{10}=46\,080+55\).
+The present theorem establishes a lower bound and makes no assertion
+about a Fibonacci formula. The RNa-tls project \cite{rna} also studies
+first crossings and simultaneous constraints. Its cited report
+leaves 27 cases open, and its Lean bridge requires a separate
+exclusion hypothesis. The proof here treats all configurations of
+cost at most 769. No claim of absolute priority is made.
+
+\subhead{Reuse.}
+The article and its source are available under
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+Original code is under the MIT license. The bundled libraries retain
+their own terms, as detailed in \file{NOTICE.md}. Almanac records
+are credited to Jay Pantone under CC BY 4.0.
+
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{2.5pt}\setlength{\parskip}{0pt}
+\bibitem{hpv}
+Anonymous 4chan Poster, R. Houston, J. Pantone and V. Vatter,
+\href{https://oeis.org/A180632/a180632.pdf}{A lower bound on the
+length of the shortest superpattern}, 25 October 2018, Theorem 2.
+
+\bibitem{almanac}
+J. Pantone, \emph{Superpermutation Almanac}, dynamic database.
+\href{https://superpermutations.com/n/8}{Eight-symbol records},
+\href{https://superpermutations.com/b/39}{bound 39} and
+\href{https://superpermutations.com/w/W-0078}{word W-0078}.
+Accessed 22 December 2026.
+
+\bibitem{halfar}
+J. Halfar, \emph{Short superpermutations on 8 and 10 to 18 symbols},
+research repository, revision
+\href{https://github.com/jhalfar/superpermutations/tree/507371d10375cd0906c3b0c0033f22a81136dd7b/proofs/lean}{507371d1}.
+See \href{https://github.com/jhalfar/superpermutations/blob/507371d10375cd0906c3b0c0033f22a81136dd7b/proofs/lean/n7/LowerBounds/NTheorem.lean}{Theorem N},
+\href{https://github.com/jhalfar/superpermutations/blob/507371d10375cd0906c3b0c0033f22a81136dd7b/proofs/lean/n7/LowerBounds/NConfig.lean}{standard configurations}
+and \href{https://github.com/jhalfar/superpermutations/tree/507371d10375cd0906c3b0c0033f22a81136dd7b/proofs/lean/n8_46134}{Theorem D}.
+
+\bibitem{hunter}
+Z. Hunter and U. Raudvere, \emph{A new lower bound for
+superpermutations}, \href{https://github.com/urdvr/superpermutations-hunter/tree/d45222190031d162feb1f6f3cf5fe2d11fab726d}{paper and Lean sources, d4522219}.
+
+\bibitem{liu}
+X. Liu, \emph{Preimage-chain corrections, primitive-block rigidity,
+and new lower bounds for superpermutations},
+\href{https://github.com/Haruhiyuki/superpermutations-preimage-chain-lower-bounds/tree/8474c74a15fa59b8ce55bcf6bceaaa23b9a3dca8}{Lean sources, 8474c74a}.
+
+
+\bibitem{pantone}
+J. Pantone, \emph{Superperm upper 43--80},
+\href{https://github.com/jaypantone/superperm-upper-43-80/blob/c8fb7ffdd69be1375580710ae11b47a295b1f0f6/Challenge.lean}{Challenge.lean, c8fb7ffd}.
+\bibitem{haruhi}
+HotoRas, \emph{haruhi}, \href{https://github.com/HotoRas/haruhi/commit/e155b67e1a9ec57d09fafd6445b0fd891eda5a10}{code and estimate, 4 May 2025}.
+The \href{https://github.com/HotoRas/haruhi/blob/d5213ea84755975f2727ed05551a92d88961cef3/README.MD}{project notes}
+credit the approximation to Developer Tomi.
+
+\bibitem{rna}
+RNa-tls, \emph{Supersequence n6 research}, n=8 investigations.
+\href{https://github.com/RNa-tls/supersequence-n6-research/blob/f177661f3fc345225b826b9c079b0a10839d23f4/rY/lean/RoundY.lean\#L177-L184}{Round Y, lines 177--184}
+and \href{https://github.com/RNa-tls/supersequence-n6-research/blob/f177661f3fc345225b826b9c079b0a10839d23f4/rOmega/FINAL_REPORT.md}{final report},
+revision \file{f177661f}, accessed 22 December 2026.
+
+\end{thebibliography}
+\end{document}
